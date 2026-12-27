@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>英语冒险岛</title>
+<style>
+  :root{
+    --bg1:#7b5cff; --bg2:#4ad6c1; --card:#ffffff; --ink:#2b2350;
+    --good:#2ecc71; --bad:#ff6b6b; --gold:#ffb830; --hp:#ff5e78; --xp:#5b8cff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:"Microsoft YaHei","PingFang SC",sans-serif; -webkit-tap-highlight-color:transparent;}
+  body{min-height:100vh; color:var(--ink); padding:12px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,.35) 0%, transparent 8%),
+      radial-gradient(circle at 85% 30%, rgba(255,215,240,.45) 0%, transparent 10%),
+      radial-gradient(circle at 50% 80%, rgba(180,200,255,.45) 0%, transparent 12%),
+      radial-gradient(circle at 25% 60%, rgba(255,255,255,.2) 0%, transparent 6%),
+      linear-gradient(135deg,#a18cd1 0%,#fbc2eb 35%,#c2b5ff 70%,#8fd3f4 100%);
+    background-attachment:fixed;
+  }
+  /* 梦幻星光层 */
+  body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+      radial-gradient(1px 1px at 60% 15%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 80% 50%, #fff, transparent),
+      radial-gradient(1px 1px at 35% 75%, #fff, transparent),
+      radial-gradient(2px 2px at 90% 85%, #fff, transparent),
+      radial-gradient(1px 1px at 10% 60%, #fff, transparent);
+    opacity:.7; animation:twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.4} to{opacity:.9}}
+  .wrap{position:relative; z-index:1; max-width:880px; margin:0 auto;}
+  h1{color:#fff; text-align:center; font-size:26px; letter-spacing:2px; text-shadow:2px 2px 0 rgba(0,0,0,.15); margin-bottom:4px;}
+  .sub{color:#eef; text-align:center; margin-bottom:12px; font-size:12px;}
+  .topbar{display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; background:rgba(255,255,255,.92); border-radius:14px; padding:8px 12px; margin-bottom:12px; font-weight:bold; font-size:13px;}
+  .topbar button{padding:6px 10px; font-size:12px;}
+  .coin{color:#c8860a;}
+  button{cursor:pointer; border:none; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:bold; background:#eee; transition:.15s;}
+  button:hover{transform:translateY(-2px);}
+  button.primary{background:var(--bg1); color:#fff;}
+  button.sel{background:var(--good); color:#fff;}
+  button:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+  .panel{background:var(--card); border-radius:18px; padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.15); margin-bottom:12px;}
+  .panel h3{font-size:15px; margin-bottom:8px;}
+  .grid{display:grid; gap:8px;}
+  .chars{grid-template-columns:repeat(5,1fr);}
+  .mods{grid-template-columns:repeat(5,1fr);}
+  .grades{grid-template-columns:repeat(3,1fr);}
+  .card-btn{background:#f4f2ff; text-align:center; padding:10px 4px; border:2px solid transparent;}
+  .card-btn .avatar{font-size:32px; display:block; margin-bottom:2px;}
+  .card-btn.sel{border-color:var(--bg1); background:#e9e5ff;}
+  .tag{font-size:10px; color:#888; display:block; margin-top:2px;}
+  /* 经验条 */
+  .xpbar{height:8px; background:#e0e6ff; border-radius:4px; overflow:hidden; margin-top:4px;}
+  .xpbar i{display:block; height:100%; background:var(--xp); width:0%; transition:.5s;}
+  .lv{font-size:11px; color:#5b8cff; font-weight:bold;}
+  /* 战斗 */
+  .battle{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .fighter{flex:1; text-align:center; background:#faf8ff; border-radius:14px; padding:10px;}
+  .fighter .avatar{font-size:44px; transition:.2s;}
+  .fighter.hit .avatar{animation:shake .4s;}
+  .fighter.attack .avatar{animation:lunge .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  @keyframes lunge{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+  .hpbar{height:12px; background:#eee; border-radius:6px; overflow:hidden; margin-top:4px;}
+  .hpbar i{display:block; height:100%; background:var(--hp); width:100%; transition:.4s;}
+  .vs{font-size:20px; font-weight:bold; color:var(--bg1);}
+  .qstem{font-size:15px; line-height:1.6; margin:8px 0; white-space:pre-wrap;}
+  .opts{display:grid; gap:6px;}
+  .opt{background:#f4f2ff; text-align:left; padding:10px 12px; font-size:14px;}
+  .opt.right{background:var(--good); color:#fff;}
+  .opt.wrong{background:var(--bad); color:#fff;}
+  .mat{background:#fffbe8; border-left:4px solid var(--gold); padding:8px; border-radius:8px; font-size:12px; white-space:pre-wrap; margin-bottom:8px; max-height:160px; overflow:auto; line-height:1.5;}
+  .analysis{background:#e8f9ef; border-radius:10px; padding:8px; font-size:12px; line-height:1.5; margin-top:8px; display:none;}
+  .log{font-size:12px; color:#666; min-height:18px; margin-top:6px; text-align:center;}
+  .shop-item, .task-item, .stat-item{display:flex; justify-content:space-between; align-items:center; padding:8px 4px; border-bottom:1px solid #eee; font-size:13px;}
+  .owned{color:var(--good); font-size:11px;}
+  .done{color:var(--good); font-size:11px;}
+  .hidden{display:none;}
+  .center{text-align:center;}
+  .wrongbook-item{background:#fff5f5; border-left:3px solid var(--bad); padding:8px; border-radius:8px; margin-bottom:6px; font-size:12px; line-height:1.5;}
+  .fb-area{width:100%; min-height:80px; border:1px solid #ddd; border-radius:8px; padding:8px; font-size:13px; margin:6px 0;}
+  /* 浮动伤害数字 */
+  .dmg-float{position:absolute; font-size:22px; font-weight:bold; pointer-events:none; animation:floatUp 1s forwards;}
+  @keyframes floatUp{0%{opacity:1; transform:translateY(0)}100%{opacity:0; transform:translateY(-40px)}}
+
+  /* 移动端适配 */
+  @media (max-width:600px){
+    body{padding:8px;}
+    h1{font-size:20px;}
+    .chars{grid-template-columns:repeat(3,1fr);}
+    .mods{grid-template-columns:repeat(5,1fr);}
+    .grades{grid-template-columns:repeat(3,1fr);}
+    .fighter .avatar{font-size:34px;}
+    .vs{font-size:16px;}
+    .topbar{font-size:11px;}
+    .topbar button{padding:5px 8px; font-size:11px;}
+    .qstem{font-size:14px;}
+    .opt{font-size:13px; padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏝️ 英语冒险岛</h1>
+  <div class="sub">答对 → 对手 -1 ❤ ｜ 答错 → 自己 -1 ❤ ｜ 每人 5 条命</div>
+
+  <div class="topbar">
+    <span id="meName">尚未选择角色</span>
+    <span class="lv" id="lvTag">Lv.1</span>
+    <span class="coin">🪙 <span id="coinNum">0</span></span>
+    <button id="checkinBtn" onclick="doCheckin()">📅 签到</button>
+    <button onclick="show('tasks')">📋 任务</button>
+    <button onclick="show('stats')">📊 战绩</button>
+    <button onclick="show('wrongbook')">📕 错题本</button>
+    <button onclick="show('rank')">🏆 排行</button>
+    <button onclick="show('shop')">🛒 商店</button>
+    <button onclick="startExam()">📝 高考模拟</button>
+    <button onclick="save()">💾</button>
+  </div>
+
+  <!-- 角色/设置 -->
+  <div class="panel" id="panel-setup">
+    <h3>① 选择你的冒险角色</h3>
+    <div class="grid chars" id="charList"></div>
+    <h3 style="margin-top:10px">② 选择挑战模块</h3>
+    <div class="grid mods" id="modList"></div>
+    <h3 style="margin-top:10px">③ 选择年级</h3>
+    <div class="grid grades" id="gradeList"></div>
+    <div style="margin-top:10px">
+      <span class="lv">经验值</span>
+      <div class="xpbar"><i id="xpBar"></i></div>
+      <small id="xpTxt" style="font-size:11px;color:#888"></small>
+    </div>
+    <div class="center" style="margin-top:12px">
+      <button class="primary" style="font-size:16px;padding:12px 30px" onclick="startBattle()">⚔️ 开始对打</button>
+    </div>
+  </div>
+
+  <!-- 战斗 -->
+  <div class="panel hidden" id="panel-battle">
+    <div class="battle">
+      <div class="fighter" id="meF">
+        <div class="avatar" id="meAvatar">🦊</div>
+        <b id="meLabel">你</b>
+        <div class="hpbar"><i id="meHp"></i></div>
+        <small id="meHpTxt">5/5</small>
+      </div>
+      <div class="vs">VS</div>
+      <div class="fighter" id="enF">
+        <div class="avatar" id="enAvatar">👾</div>
+        <b id="enLabel">对手</b>
+        <div class="hpbar"><i id="enHp"></i></div>
+        <small id="enHpTxt">5/5</small>
+      </div>
+    </div>
+    <div id="combo" class="log"></div>
+    <div id="qBox"></div>
+    <div class="opts" id="optBox"></div>
+    <div class="analysis" id="analysisBox"></div>
+    <div class="log" id="battleLog"></div>
+    <div class="center hidden" id="endBox" style="margin-top:10px">
+      <h2 id="endTitle"></h2>
+      <p id="endMsg" style="font-size:13px"></p>
+      <button class="primary" onclick="show('setup')">返回准备</button>
+    </div>
+  </div>
+
+  <!-- 商店 -->
+  <div class="panel hidden" id="panel-shop">
+    <h3>🛒 金币商店（虚拟奖励，不兑换实物）</h3>
+    <div id="shopList"></div>
+    <div class="center" style="margin-top:10px"><button onclick="show('battleOrSetup')">返回</button></div>
+  </div>
+
+  <!-- 每日任务 -->
+  <div class="panel hidden" id="panel-tasks">
+    <h3>📋 每日任务（每日0点刷新）</h3>
+    <div id="taskList"></div>
+    <div class="center" style="margin-top:10px"><button onclick="show('battleOrSetup')">返回</button></div>
+  </div>
+
+  <!-- 战绩统计 -->
+  <div class="panel hidden" id="panel-stats">
+    <h3>📊 战绩统计</h3>
+    <div id="statList"></div>
+    <div class="center" style="margin-top:10px"><button onclick="show('battleOrSetup')">返回</button></div>
+  </div>
+
+  <!-- 错题本 -->
+  <div class="panel hidden" id="panel-wrongbook">
+    <h3>📕 错题本</h3>
+    <div id="wrongList"></div>
+    <div class="center" style="margin-top:10px"><button onclick="show('battleOrSetup')">返回</button></div>
+  </div>
+
+  <!-- 排行榜 -->
+  <div class="panel hidden" id="panel-rank">
+    <h3>🏆 最佳战绩榜（本地 Top10）</h3>
+    <div id="rankList"></div>
+    <div class="center" style="margin-top:10px">
+      <button onclick="clearRank()">🗑 清空榜单</button>
+      <button onclick="show('battleOrSetup')">返回</button>
+    </div>
+  </div>
+
+  <!-- 益智小游戏 -->
+  <div class="panel hidden" id="panel-game">
+    <h3 id="gameTitle">🎮 益智小游戏</h3>
+    <div id="gameInfo" style="font-size:12px;color:#888;margin-bottom:8px"></div>
+    <div id="gameArea"></div>
+    <div class="center" style="margin-top:10px"><button onclick="closeGame()">返回商店</button></div>
+  </div>
+
+  <!-- 高考模拟卷 -->
+  <div class="panel hidden" id="panel-exam">
+    <h3>📝 高考英语模拟卷（原创模拟，对标2026全国I卷结构）</h3>
+    <div id="examInfo" style="font-size:12px;color:#888;margin-bottom:10px"></div>
+    <div id="examPaper"></div>
+    <div class="center" style="margin-top:10px">
+      <button class="primary" onclick="submitExam()">✍️ 交卷评分</button>
+      <button onclick="show('battleOrSetup')">退出</button>
+    </div>
+  </div>
+</div>
+
+<script src="data/questions.js"></script>
+<script src="data/exam.js"></script>
+<script>
+/* ================= 配置 ================= */
+const CHARACTERS = [
+  {id:"fox",  name:"单词精灵",  avatar:"🦊", desc:"词汇题 +2 XP"},
+  {id:"hare", name:"听力小侦探",avatar:"🐰", desc:"听力题 +2 XP"},
+  {id:"deer", name:"阅读游侠",  avatar:"🦌", desc:"阅读题 +2 XP"},
+  {id:"cat",  name:"语法法师",  avatar:"🐱", desc:"每局免错1次"},
+  {id:"panda",name:"诗笔仙",   avatar:"🐼", desc:"写作批改+10%分"},
+];
+const MODULES = ["词汇","听力","阅读","语法","写作"];
+const GRADES = [{v:10,n:"高一"},{v:11,n:"高二"},{v:12,n:"高三"}];
+const SHOP = [
+  {id:"skin_fox", name:"👑 黄金皇冠皮肤", price:200},
+  {id:"skin_crown",name:"🌈 彩虹披风皮肤", price:300},
+  {id:"title_master", name:"🏅 称号：英语冒险岛主", price:500},
+  {id:"item_revive", name:"💗 复活道具（战败多留1命）", price:250},
+];
+/* 背景色套装（购买后可在商店切换） */
+const THEMES = [
+  {id:"theme_default", name:"🌌 梦幻星云（默认）", price:0,
+    bg:"linear-gradient(135deg,#a18cd1 0%,#fbc2eb 35%,#c2b5ff 70%,#8fd3f4 100%)"},
+  {id:"theme_ocean",   name:"🌊 深海人鱼",       price:150,
+    bg:"linear-gradient(135deg,#0f2027 0%,#203a43 50%,#2c5364 100%)"},
+  {id:"theme_sakura",   name:"🌸 樱花粉雪",       price:150,
+    bg:"linear-gradient(135deg,#ffdde1 0%,#ee9ca7 100%)"},
+  {id:"theme_aurora",   name:"🌠 极光森林",       price:250,
+    bg:"linear-gradient(135deg,#00c9ff 0%,#92fe9d 100%)"},
+  {id:"theme_sunset",   name:"🌇 蜜柑落日",       price:250,
+    bg:"linear-gradient(135deg,#ff9a9e 0%,#fecfef 50%,#fecfef 100%)"},
+];
+/* 益智小游戏（花金币买3次游玩机会，不按天限制） */
+const MINIGAMES = [
+  {id:"mg_huarong", name:"🧩 数字华容道", price:150, plays:3},
+  {id:"mg_sudoku",   name:"🔢 九宫格数独", price:200, plays:3},
+];
+const XP_PER_LEVEL = 100;           // 每级所需XP
+const DAILY_TASKS = [
+  {id:"win1",   name:"每日首胜",       desc:"赢得1场对打",        reward:30, check:s=>s.daily.wins>=1},
+  {id:"combo3", name:"连对3题",        desc:"单局内连对3题",      reward:20, check:s=>s.daily.combo3>=1},
+  {id:"ans5",   name:"答题5道",        desc:"累计答对5题",        reward:15, check:s=>s.daily.answered>=5},
+];
+
+/* ================= 状态 ================= */
+function defaultState(){
+  return {coins:0, charId:null, module:"词汇", grade:10, owned:[],
+    xp:0, stats:{wins:0,losses:0,bestCombo:0,totalAnswered:0,totalRight:0},
+    wrongBook:[], daily:null, reviveUsed:false, rankBoard:[], recentIds:[],
+    theme:"theme_default", checkinDate:null, unlockedGames:[], gamePlays:{}, gameSave:null};
+}
+let state = load() || defaultState();
+// 兼容旧存档：补全新字段
+state.stats = state.stats || {wins:0,losses:0,bestCombo:0,totalAnswered:0,totalRight:0};
+state.xp = state.xp||0;
+state.wrongBook = state.wrongBook||[];
+state.daily = state.daily||null;
+state.rankBoard = state.rankBoard||[];
+state.theme = state.theme||"theme_default";
+state.checkinDate = state.checkinDate||null;
+state.unlockedGames = state.unlockedGames||[];
+state.gamePlays = state.gamePlays||{};
+state.gameSave = state.gameSave||null;
+let battle = null;
+
+function load(){ try{return JSON.parse(localStorage.getItem("engIsland"));}catch(e){return null;} }
+function save(){ localStorage.setItem("engIsland", JSON.stringify(state)); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function ensureDaily(){
+  if(!state.daily || state.daily.date!==today()){
+    state.daily = {date:today(), wins:0, combo3:0, answered:0, claimed:{}};
+  }
+}
+
+/* ================= 音效（WebAudio 合成，无外部资源） ================= */
+let audioCtx = null;
+function beep(freq, dur=0.1, type="sine", vol=0.15){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfx = {
+  right: ()=>{beep(660,.1); setTimeout(()=>beep(880,.12),90);},
+  wrong: ()=>beep(200,.25,"sawtooth",0.1),
+  crit:  ()=>{beep(880,.08); setTimeout(()=>beep(1100,.1),60); setTimeout(()=>beep(1320,.15),130);},
+  coin:  ()=>beep(1200,.08,"square",0.08),
+  win:   ()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*120));},
+  lose:  ()=>{[400,350,300,200].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*150));},
+};
+
+/* ================= 角色升级 ================= */
+function level(){ return 1 + Math.floor(state.xp / XP_PER_LEVEL); }
+function xpInLevel(){ return state.xp % XP_PER_LEVEL; }
+function gainXP(n){
+  const oldLv = level();
+  state.xp += n;
+  if(level()>oldLv){ toast(`🎉 升级！Lv.${level()}`); sfx.win(); state.coins += 20*level(); }
+  updateXpBar();
+}
+function updateXpBar(){
+  document.getElementById("xpBar").style.width = (xpInLevel()/XP_PER_LEVEL*100)+"%";
+  document.getElementById("xpTxt").textContent = `Lv.${level()} ｜ XP ${xpInLevel()}/${XP_PER_LEVEL}`;
+  document.getElementById("lvTag").textContent = "Lv."+level();
+}
+
+/* ================= 渲染选择界面 ================= */
+function renderSetup(){
+  ensureDaily();
+  document.getElementById("charList").innerHTML = CHARACTERS.map(c=>
+    `<button class="card-btn ${state.charId===c.id?'sel':''}" onclick="pickChar('${c.id}')">
+       <span class="avatar">${c.avatar}</span><b style="font-size:12px">${c.name}</b><span class="tag">${c.desc}</span></button>`).join("");
+  document.getElementById("modList").innerHTML = MODULES.map(m=>
+    `<button class="card-btn ${state.module===m?'sel':''}" onclick="state.module='${m}';renderSetup()"><b style="font-size:12px">${m}</b></button>`).join("");
+  document.getElementById("gradeList").innerHTML = GRADES.map(g=>
+    `<button class="card-btn ${state.grade===g.v?'sel':''}" onclick="state.grade=${g.v};renderSetup()"><b style="font-size:12px">${g.n}</b></button>`).join("");
+  const me = CHARACTERS.find(c=>c.id===state.charId);
+  document.getElementById("meName").textContent = state.owned.includes("title_master")
+    ? "🏅 英语冒险岛主" : (me? `${me.avatar} ${me.name}` : "尚未选择角色");
+  document.getElementById("coinNum").textContent = state.coins;
+  updateXpBar();
+}
+function pickChar(id){ state.charId=id; renderSetup(); }
+
+/* ================= 界面切换 ================= */
+function show(name){
+  ["setup","battle","shop","tasks","stats","wrongbook","rank","game","exam"].forEach(p=>document.getElementById("panel-"+p).classList.add("hidden"));
+  const target = name==="battleOrSetup"? (battle? "battle":"setup") : name;
+  document.getElementById("panel-"+target).classList.remove("hidden");
+  if(name==="shop") renderShop();
+  if(name==="tasks") renderTasks();
+  if(name==="stats") renderStats();
+  if(name==="wrongbook") renderWrongbook();
+  if(name==="rank") renderRank();
+  renderSetup();
+}
+
+/* ================= 战斗 ================= */
+function startBattle(){
+  if(!state.charId){ toast("请先选择角色！"); return; }
+  let pool = QUESTIONS.filter(q=>q.module===state.module && q.grade===state.grade);
+  if(pool.length===0){ toast("该模块暂无题目"); return; }
+  // 优先出最近没出过的题：把 recentIds 中的题排到后面，保证连续局尽量不重复同一题
+  state.recentIds = state.recentIds || [];
+  pool.sort((a,b)=>{
+    const ai = state.recentIds.includes(a.id)?1:0;
+    const bi = state.recentIds.includes(b.id)?1:0;
+    return ai-bi;
+  });
+  pool = pool.slice(0, Math.min(pool.length, 10));  // 每局最多10题
+  shuffle(pool);
+  // 记录本局出过的题
+  state.recentIds = pool.map(q=>q.id).concat(state.recentIds).slice(0, 30);
+  const npcNames = ["机械小怪🤖","单词魔王👹","语法巨龙🐉","阅读幽灵👻","听力蝙蝠🦇"];
+  // NPC血量按年级梯度：高三NPC更耐打
+  const enHp = state.grade===12? 6 : state.grade===11? 5 : 4;
+  const npc = npcNames[Math.floor(Math.random()*npcNames.length)];
+  battle = { qs:pool, idx:0, me:5, en:enHp, combo:0, enMax:enHp,
+    npc: npc, npcName: npc.slice(0,-2), npcCombo:0,
+    npcRightCount:0, npcTotal:0 };
+  document.getElementById("panel-setup").classList.add("hidden");
+  document.getElementById("panel-battle").classList.remove("hidden");
+  document.getElementById("endBox").classList.add("hidden");
+  const me = CHARACTERS.find(c=>c.id===state.charId);
+  document.getElementById("meAvatar").textContent = me.avatar;
+  document.getElementById("meLabel").textContent = "你·"+me.name;
+  document.getElementById("enAvatar").textContent = battle.npc.slice(-2);
+  document.getElementById("enLabel").textContent = battle.npcName;
+  updateHp();
+  nextQuestion();
+}
+function nextQuestion(){
+  const q = battle.qs[battle.idx];
+  if(!q){ endBattle(battle.me >= battle.en); return; }
+  const mat = document.getElementById("qBox");
+  mat.innerHTML = q.material && !q.material.startsWith("（同")
+     ? `<div class="mat">📖 ${q.material}</div><div class="qstem">${battle.idx+1}. ${q.stem}</div>`
+     : `<div class="qstem">${battle.idx+1}. ${q.stem}</div>`;
+  const optBox = document.getElementById("optBox");
+  const analysisBox = document.getElementById("analysisBox");
+  analysisBox.style.display="none";
+  if(!q.options){
+    // 写作题：输入框 + 批改
+    optBox.innerHTML = `
+      <textarea class="fb-area" id="fbInput" placeholder="在此写下你的短文，然后点批改…"></textarea>
+      <button class="primary opt" onclick="gradeWriting()">✍️ 提交批改</button>`;
+  } else {
+    optBox.innerHTML = Object.entries(q.options).map(([k,v])=>
+      `<button class="opt" data-k="${k}" onclick="answer('${k}', this)">${k}. ${v}</button>`).join("");
+  }
+  window._curQ = q;
+}
+function answer(k, btn){
+  const q = window._curQ;
+  const right = k===q.answer;
+  document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+  if(right){ btn.classList.add("right"); sfx.right();
+    // 重练模式答对 → 从错题本移除
+    if(battle.reviewMode) removeFromWrongbook(q.id);
+  }
+  else{
+    btn.classList.add("wrong"); sfx.wrong();
+    document.querySelectorAll(".opt").forEach(b=>{ if(b.dataset.k===q.answer) b.classList.add("right"); });
+    addWrongBook(q, k);
+  }
+  resolveRound(right);
+  const a = document.getElementById("analysisBox");
+  a.innerHTML = `💡 ${q.analysis}（知识点：${q.knowledge_point}）`;
+  a.style.display="block";
+}
+/* 写作简单批改：从answer字段提取关键词，统计命中数 */
+function gradeWriting(){
+  const q = window._curQ;
+  const txt = (document.getElementById("fbInput").value||"").toLowerCase();
+  // 关键词池：从题目stem和answer骨架中提取常见英文连接词/要点词
+  const keywords = ["first","besides","finally","however","therefore","because","although","thank","dear","yours","in my opinion","for example"];
+  let hits = keywords.filter(k=>txt.includes(k)).length;
+  let score = Math.min(100, 30 + hits*15 + Math.min(40, txt.length/5));
+  if(state.charId==="panda") score = Math.min(100, score+10);
+  const right = score >= 60;
+  resolveRound(right);
+  const a = document.getElementById("analysisBox");
+  a.innerHTML = `✍️ 批改得分：${Math.round(score)}/100（命中连接词${hits}个）<br>💡 ${q.analysis}`;
+  a.style.display="block";
+  document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+}
+function resolveRound(right){
+  const isCrit = right && battle.combo>=2;
+  if(right){
+    battle.combo++;
+    state.stats.totalRight++;
+    state.daily.answered++;
+    if(battle.combo>=3) state.daily.combo3 = Math.max(state.daily.combo3,1);
+    if(battle.combo>state.stats.bestCombo) state.stats.bestCombo = battle.combo;
+    const dmg = isCrit?2:1;
+    battle.en = Math.max(0, battle.en-dmg);
+    // 金币：基础10 + 连击加成 + 暴击奖励
+    let coin = 10 + battle.combo*2 + (isCrit?5:0);
+    state.coins += coin;
+    // XP：答对10 + 连击加成 + 角色模块加成
+    let xp = 10 + battle.combo;
+    if(state.charId && state.module===({fox:"词汇",hare:"听力",deer:"阅读"})[state.charId]) xp += 2;
+    gainXP(xp);
+    if(isCrit){ sfx.crit(); floatDmg("enF","-2 ❤"); } else { floatDmg("enF","-1 ❤"); }
+    document.getElementById("combo").textContent = isCrit? `🔥 连击暴击！对手 -${dmg} 命，+${coin}🪙 +${xp}XP` : `✅ 答对！对手 -1 命，+${coin}🪙 +${xp}XP（连击${battle.combo}）`;
+  } else {
+    battle.combo=0;
+    if(state.charId==="cat" && !battle.catShield){ battle.catShield=true; document.getElementById("combo").textContent="🛡️ 语法法师护盾发动！本次免伤"; }
+    else { battle.me = Math.max(0, battle.me-1); sfx.wrong(); floatDmg("meF","-1 ❤"); document.getElementById("combo").textContent="❌ 答错！自己 -1 命"; }
+  }
+  state.stats.totalAnswered++;
+  updateHp();
+  document.getElementById("coinNum").textContent = state.coins;
+  if(battle.me<=0 || battle.en<=0){ setTimeout(()=>endBattle(battle.en<=0), 1200); return; }
+  // 重练模式：跳过NPC回合，直接结束
+  if(battle.reviewMode){
+    setTimeout(()=>endBattle(right), 1500);
+    return;
+  }
+  // ===== NPC 回合：对手也答题 =====
+  setTimeout(npcAnswer, 900);
+}
+/* NPC 按年级答对率：高一0.4、高二0.55、高三0.7 */
+function npcAnswer(){
+  if(battle.me<=0 || battle.en<=0) return;
+  const npcRate = state.grade===12? 0.7 : state.grade===11? 0.55 : 0.4;
+  const npcRight = Math.random() < npcRate;
+  battle.npcTotal++;
+  if(npcRight){
+    battle.npcRightCount++;
+    const dmg = battle.npcCombo>=2?2:1;
+    battle.npcCombo = (battle.npcCombo||0)+1;
+    let meDmg = dmg;
+    // 语法法师护盾不挡NPC攻击，但可挡一次
+    if(state.charId==="cat" && !battle.catShield2){ battle.catShield2=true; meDmg=0; }
+    if(meDmg>0){ battle.me = Math.max(0, battle.me-meDmg); sfx.wrong(); floatDmg("meF",`-${meDmg} ❤`); }
+    document.getElementById("combo").textContent += ` ｜ ${battle.npcName||"对手"}答对！你 -${meDmg} 命`;
+  } else {
+    battle.npcCombo = 0;
+    document.getElementById("combo").textContent += ` ｜ ${battle.npcName||"对手"}答错了！`;
+  }
+  updateHp();
+  if(battle.me<=0 || battle.en<=0){ setTimeout(()=>endBattle(battle.en<=0), 1000); return; }
+  battle.idx++;
+  setTimeout(nextQuestion, 1600);
+}
+function floatDmg(fighterId, text){
+  const el = document.getElementById(fighterId);
+  const f = document.createElement("div");
+  f.className="dmg-float"; f.textContent=text;
+  f.style.position="absolute"; f.style.right="10px"; f.style.top="10px"; f.style.color="#ff5e78";
+  el.style.position="relative"; el.appendChild(f);
+  setTimeout(()=>f.remove(),1000);
+}
+function updateHp(){
+  document.getElementById("meHp").style.width = (battle.me/5*100)+"%";
+  document.getElementById("enHp").style.width = (battle.en/battle.enMax*100)+"%";
+  document.getElementById("meHpTxt").textContent = battle.me+"/5";
+  document.getElementById("enHpTxt").textContent = battle.en+"/"+battle.enMax;
+}
+function endBattle(win){
+  // 重练模式：提供返回错题本 / 回到对战两个出口
+  if(battle.reviewMode){
+    document.getElementById("endTitle").textContent = win? "✅ 已掌握！" : "❌ 还需巩固";
+    document.getElementById("endMsg").textContent = win? "这道错题已从错题本移除" : "错题仍保留，可继续练";
+    document.getElementById("endBox").classList.remove("hidden");
+    // 重写按钮区：返回错题本 + 回到对战
+    const btn = document.querySelector("#endBox button");
+    btn.textContent = "返回错题本";
+    btn.onclick = ()=>show('wrongbook');
+    // 追加一个"回到对战"按钮（若不存在则新建）
+    let backBtn = document.getElementById("backToBattle");
+    if(!backBtn){
+      backBtn = document.createElement("button");
+      backBtn.id = "backToBattle";
+      backBtn.style.marginLeft = "8px";
+      backBtn.className = "primary";
+      btn.after(backBtn);
+    }
+    backBtn.textContent = "⚔️ 回到对战";
+    backBtn.onclick = ()=>{ battle = null; show('setup'); };
+    return;
+  }
+  // 普通对战结束：恢复默认按钮
+  const defBtn = document.querySelector("#endBox button");
+  if(defBtn){ defBtn.textContent = "返回准备"; defBtn.onclick = ()=>show('setup'); }
+  const oldBack = document.getElementById("backToBattle");
+  if(oldBack) oldBack.remove();
+  if(!win && state.owned.includes("item_revive") && !state.reviveUsed){
+    state.reviveUsed = true; battle.me = 1; updateHp();
+    document.getElementById("combo").textContent="💗 复活道具发动！再战一回合";
+    battle.idx++; setTimeout(nextQuestion,1200); return;
+  }
+  state.reviveUsed = false;
+  const box = document.getElementById("endBox");
+  box.classList.remove("hidden");
+  if(win){
+    state.stats.wins++; state.daily.wins++;
+    state.coins += 30; gainXP(20); sfx.win();
+    document.getElementById("endTitle").textContent="🎉 胜利！";
+    document.getElementById("endMsg").textContent=`奖励30🪙 +20XP，胜率 ${winRate()}%`;
+  } else {
+    state.stats.losses++; sfx.lose();
+    document.getElementById("endTitle").textContent="💀 战败…";
+    document.getElementById("endMsg").textContent=`胜率 ${winRate()}%，错题已收录`;
+  }
+  document.getElementById("coinNum").textContent = state.coins;
+  checkDailyRewards();
+  saveRank(win);
+  save();
+}
+function winRate(){ const t=state.stats.wins+state.stats.losses; return t? Math.round(state.stats.wins/t*100):0; }
+
+/* ================= 排行榜 ================= */
+function saveRank(win){
+  if(battle.reviewMode) return;  // 重练模式不进排行榜
+  const me = CHARACTERS.find(c=>c.id===state.charId) || {avatar:"🧑",name:"冒险者"};
+  // 玩家战绩
+  state.rankBoard.push({
+    date: today(),
+    char: me.name, avatar: me.avatar, isNPC:false,
+    win: win,
+    score: state.stats.wins*10 + state.stats.bestCombo*5 + level()*3,
+    wins: state.stats.wins,
+    bestCombo: state.stats.bestCombo,
+    level: level(),
+  });
+  // NPC 战绩：按本局实际答题表现生成
+  if(battle && battle.npcTotal>0){
+    const npcAvatar = battle.npc.slice(-2);
+    const npcWin = !win;  // NPC赢 = 玩家输
+    const npcScore = battle.npcRightCount*8 + (npcWin?15:0) + battle.npcCombo*4;
+    state.rankBoard.push({
+      date: today(),
+      char: battle.npcName, avatar: npcAvatar, isNPC:true,
+      win: npcWin,
+      score: npcScore,
+      wins: npcWin?1:0,
+      bestCombo: battle.npcCombo,
+      level: state.grade,
+    });
+  }
+  // 按综合分降序，保留Top10
+  state.rankBoard.sort((a,b)=>b.score-a.score);
+  state.rankBoard = state.rankBoard.slice(0,10);
+}
+function renderRank(){
+  if(state.rankBoard.length===0){
+    document.getElementById("rankList").innerHTML = `<p class="center" style="color:#888;padding:20px">暂无战绩，去打一局上榜吧！</p>`;
+    return;
+  }
+  const medals = ["🥇","🥈","🥉"];
+  document.getElementById("rankList").innerHTML = state.rankBoard.map((r,i)=>
+    `<div class="shop-item"><span>${medals[i]||(i+1)+"."} ${r.avatar} ${r.char} ${r.isNPC?'<span style="color:#ff6b6b;font-size:10px">👹NPC</span>':''} ${r.win?"<span style='color:var(--good)'>胜</span>":"<span style='color:var(--bad)'>负</span>"}<br><small style="color:#888">${r.date} ｜ Lv.${r.level} ｜ 最高连击${r.bestCombo}</small></span>
+     <b style="color:#c8860a">${r.score}分</b></div>`).join("");
+}
+function clearRank(){ state.rankBoard=[]; save(); renderRank(); }
+
+/* ================= 每日任务 ================= */
+function checkDailyRewards(){
+  DAILY_TASKS.forEach(t=>{
+    if(t.check(state) && !state.daily.claimed[t.id]){
+      state.daily.claimed[t.id]=true;
+      state.coins += t.reward;
+      setTimeout(()=>toast(`📋 任务「${t.name}」完成！+${t.reward}🪙`), 500);
+    }
+  });
+}
+function renderTasks(){
+  ensureDaily();
+  document.getElementById("taskList").innerHTML = DAILY_TASKS.map(t=>{
+    const done = t.check(state);
+    const claimed = state.daily.claimed[t.id];
+    return `<div class="task-item"><span>${t.name}<br><small style="color:#888">${t.desc}</small></span>
+      ${claimed? '<span class="done">已领 ✓</span>'
+        : done? `<button class="primary" onclick="claimTask('${t.id}')">领 ${t.reward}🪙</button>`
+        : `<span style="color:#bbb">${progress(t)}</span>`}
+    </div>`;
+  }).join("");
+}
+function progress(t){
+  if(t.id==="win1") return `${Math.min(state.daily.wins,1)}/1`;
+  if(t.id==="combo3") return `${state.daily.combo3>=1?"1":"0"}/1`;
+  if(t.id==="ans5") return `${Math.min(state.daily.answered,5)}/5`;
+  return "";
+}
+function claimTask(id){
+  const t = DAILY_TASKS.find(x=>x.id===id);
+  if(t.check(state) && !state.daily.claimed[id]){
+    state.daily.claimed[id]=true; state.coins+=t.reward; sfx.coin();
+    save(); renderTasks();
+  }
+}
+
+/* ================= 战绩 ================= */
+function renderStats(){
+  const s = state.stats;
+  const t = s.wins+s.losses;
+  document.getElementById("statList").innerHTML = `
+    <div class="stat-item"><span>胜场</span><b>${s.wins}</b></div>
+    <div class="stat-item"><span>负场</span><b>${s.losses}</b></div>
+    <div class="stat-item"><span>胜率</span><b>${winRate()}%</b></div>
+    <div class="stat-item"><span>最高连击</span><b>${s.bestCombo}</b></div>
+    <div class="stat-item"><span>总答题数</span><b>${s.totalAnswered}</b></div>
+    <div class="stat-item"><span>答对数</span><b>${s.totalRight}</b></div>
+    <div class="stat-item"><span>当前等级</span><b>Lv.${level()}</b></div>
+    <div class="stat-item"><span>错题本收录</span><b>${state.wrongBook.length}</b></div>`;
+}
+
+/* ================= 错题本 ================= */
+function addWrongBook(q, wrongKey){
+  // 同一题只记录第一次错误；若已存在则更新错误答案
+  const existing = state.wrongBook.find(w=>w.id===q.id);
+  const wrongText = wrongKey && q.options ? `${wrongKey}. ${q.options[wrongKey]}` : (wrongKey||"自评答错");
+  const rightText = q.options ? `${q.answer}. ${q.options[q.answer]}` : q.answer;
+  if(existing){
+    existing.wrongAns = wrongText;
+    return;
+  }
+  state.wrongBook.push({
+    id: q.id, stem: q.stem,
+    wrongAns: wrongText,          // 你的错误答案
+    rightAns: rightText,          // 正确答案
+    analysis: q.analysis,         // 解析
+    kp: q.knowledge_point,        // 知识点
+    date: today(),
+  });
+}
+function renderWrongbook(){
+  if(state.wrongBook.length===0){
+    document.getElementById("wrongList").innerHTML = `<p class="center" style="color:#888;padding:20px">暂无错题，继续加油！</p>`;
+    return;
+  }
+  document.getElementById("wrongList").innerHTML = state.wrongBook.map((w,i)=>
+    `<div class="wrongbook-item">
+       <label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer">
+         <input type="checkbox" class="wb-check" data-id="${w.id}" style="margin-top:4px">
+         <span>
+           <b>${w.stem}</b><br>
+           <span style="color:var(--bad)">❌ 你的答案：${w.wrongAns}</span><br>
+           <span style="color:var(--good)">✅ 正确答案：${w.rightAns}</span><br>
+           <small style="color:#666">💡 解析：${w.analysis}</small><br>
+           <small style="color:#888">📚 知识点：${w.kp} ｜ ${w.date}</small><br>
+           <button class="primary" style="margin-top:6px;padding:4px 10px;font-size:11px" onclick="startReview('${w.id}')">🔁 重练这道</button>
+         </span>
+       </label>
+     </div>`).join("")
+    + `<div class="center" style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+         <button class="primary" onclick="clearSelectedWrong()">🗑 删除选中</button>
+         <button onclick="clearAllWrong()">🧹 清空全部</button>
+       </div>`;
+}
+function clearSelectedWrong(){
+  const ids = [...document.querySelectorAll(".wb-check:checked")].map(c=>c.dataset.id);
+  if(ids.length===0){ toast("请先勾选要删除的错题"); return; }
+  state.wrongBook = state.wrongBook.filter(w=>!ids.includes(w.id));
+  save(); renderWrongbook();
+  toast(`已删除 ${ids.length} 道错题`);
+}
+function clearAllWrong(){
+  if(state.wrongBook.length===0) return;
+  if(!confirm("确定要清空全部错题吗？此操作不可恢复。")) return;
+  state.wrongBook=[]; save(); renderWrongbook();
+}
+/* ================= 重练模式 ================= */
+function startReview(qid){
+  const q = QUESTIONS.find(x=>x.id===qid);
+  if(!q){ toast("题目已不存在"); return; }
+  // 复用战斗界面，单题重练
+  battle = { qs:[q], idx:0, me:5, en:1, combo:0, enMax:1,
+    npc:"重练模式📖", npcName:"重练", npcCombo:0,
+    npcRightCount:0, npcTotal:0, reviewMode:true };
+  document.getElementById("panel-wrongbook").classList.add("hidden");
+  document.getElementById("panel-battle").classList.remove("hidden");
+  document.getElementById("endBox").classList.add("hidden");
+  const me = CHARACTERS.find(c=>c.id===state.charId) || {avatar:"🧑",name:"你"};
+  document.getElementById("meAvatar").textContent = me.avatar;
+  document.getElementById("meLabel").textContent = "你·"+me.name;
+  document.getElementById("enAvatar").textContent = "📖";
+  document.getElementById("enLabel").textContent = "重练";
+  updateHp();
+  nextQuestion();
+  toast("🔁 重练模式：答对即移出错题本");
+}
+/* 重练模式答对后从错题本移除 */
+function removeFromWrongbook(qid){
+  state.wrongBook = state.wrongBook.filter(w=>w.id!==qid);
+  save();
+}
+
+/* ================= 商店 ================= */
+function renderShop(){
+  // 主题区
+  const themeHtml = `<h4 style="margin:10px 0 6px;color:#7b5cff">🎨 背景主题（购买后点击切换）</h4>` +
+  THEMES.map(t=>{
+    const owned = t.price===0 || state.owned.includes(t.id);
+    const active = state.theme===t.id;
+    return `<div class="shop-item"><span style="display:flex;align-items:center;gap:8px">
+      <span style="width:36px;height:24px;border-radius:6px;background:${t.bg};display:inline-block;border:1px solid #ddd"></span>
+      ${t.name} ${active?'<span class="owned">使用中 ✓</span>':''}</span>
+      ${owned? (active? '' : `<button class="primary" onclick="setTheme('${t.id}')">切换</button>`)
+             : `<button ${state.coins<t.price?'disabled style=opacity:.4':''} onclick="buyTheme('${t.id}',${t.price})">🪙 ${t.price}</button>`}
+    </div>`;
+  }).join("");
+  // 皮肤/道具区
+  const goodsHtml = `<h4 style="margin:14px 0 6px;color:#7b5cff">🎁 皮肤与道具</h4>` +
+  SHOP.map(it=>{
+    const owned = state.owned.includes(it.id);
+    return `<div class="shop-item"><span>${it.name}</span>
+      ${owned? '<span class="owned">已拥有 ✓</span>'
+             : `<button ${state.coins<it.price?'disabled style=opacity:.4':''} onclick="buy('${it.id}',${it.price})">🪙 ${it.price}</button>`}
+    </div>`;
+  }).join("");
+  // 益智游戏区
+  const gameHtml = `<h4 style="margin:14px 0 6px;color:#7b5cff">🎮 益智小游戏（花金币换游玩次数，次数用完即不可进入）</h4>` +
+  MINIGAMES.map(g=>{
+    const plays = state.gamePlays[g.id]||0;
+    return `<div class="shop-item"><span>
+        <span style="color:#c8860a;font-weight:bold">还可以玩 ${plays} 次</span> ${g.name}
+        ${plays>0? `<button style="padding:3px 8px;font-size:11px" onclick="openGame('${g.id}')">▶ 进入</button>` : '<span style="color:#888;font-size:11px">（无次数）</span>'}
+      </span>
+      <button ${state.coins<g.price?'disabled style=opacity:.4':''} onclick="buyGame('${g.id}',${g.price})">🪙 ${g.price} 三次游玩机会</button>
+    </div>`;
+  }).join("");
+  document.getElementById("shopList").innerHTML = themeHtml + goodsHtml + gameHtml;
+}
+function buy(id,price){
+  if(state.coins<price) return;
+  state.coins-=price; state.owned.push(id); sfx.coin();
+  save(); renderShop(); renderSetup();
+}
+function setTheme(id){ state.theme=id; save(); applyTheme(); renderShop(); toast("🎨 已切换背景主题"); }
+function buyTheme(id,price){
+  if(state.coins<price) return;
+  state.coins-=price; state.owned.push(id); setTheme(id); sfx.coin();
+}
+function buyGame(id,price){
+  if(state.coins<price) return;
+  state.coins-=price;
+  if(!state.unlockedGames.includes(id)) state.unlockedGames.push(id);
+  state.gamePlays[id] = (state.gamePlays[id]||0) + 3;  // 补充3次机会
+  sfx.coin();
+  save(); renderShop(); toast("🎮 +3 次游玩机会");
+}
+/* ================= 高考模拟卷 ================= */
+let examAnswers = {};
+function startExam(){
+  show("exam");
+  examAnswers = {};
+  document.getElementById("examInfo").textContent =
+    `结构：听力20题(1.5分) + 阅读15题(2分) + 完形15题(1分) + 语法填空10题(1.5分) + 写作2题(15+25分)。满分150。`;
+  let html = "";
+  // 各分区
+  const sections = [
+    {key:"listening", title:"第一部分 · 听力（20题×1.5分=30分）", qs:EXAM.listening},
+    {key:"reading",   title:"第二部分 · 阅读理解（15题×2分=30分）", qs:EXAM.reading},
+    {key:"cloze",      title:"第三部分 · 完形填空（15题×1分=15分）", qs:EXAM.cloze},
+    {key:"grammar",    title:"第四部分 · 语法填空（10题×1.5分=15分）", qs:EXAM.grammar},
+  ];
+  sections.forEach(sec=>{
+    html += `<h4 style="margin:14px 0 6px;color:#7b5cff">${sec.title}</h4>`;
+    sec.qs.forEach((q,i)=>{
+      // 听力/完形/语法：相同材料的题只在第一题显示原文
+      const showMat = (i===0 || sec.key==="listening") ? q.mat : (q.mat && q.mat.startsWith("(continued)")? "" : q.mat);
+      html += `<div style="margin:8px 0;padding:8px;background:#f9f8ff;border-radius:8px">`;
+      if(showMat) html += `<div style="white-space:pre-line;font-size:12px;color:#555;background:#eef;padding:6px;border-radius:6px;margin-bottom:6px">${showMat}</div>`;
+      html += `<div style="font-size:13px"><b>${i+1}.</b> ${q.stem}</div>`;
+      html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">`;
+      q.opts.forEach(o=>{
+        const k = o[0]; // A/B/C/D
+        html += `<button class="exam-opt" data-q="${q.id}" data-k="${k}" style="padding:4px 10px;font-size:12px;background:#fff;border:1px solid #ddd;border-radius:6px;cursor:pointer">${o}</button>`;
+      });
+      html += `</div></div>`;
+    });
+  });
+  // 写作
+  html += `<h4 style="margin:14px 0 6px;color:#7b5cff">第五部分 · 写作（应用文15分 + 读后续写25分=40分）</h4>`;
+  EXAM.writing.forEach((q,i)=>{
+    html += `<div style="margin:8px 0;padding:8px;background:#f9f8ff;border-radius:8px">
+      <div style="font-size:13px"><b>${i+1}.</b> ${q.stem}</div>
+      ${q.mat?`<div style="white-space:pre-line;font-size:12px;color:#555;background:#eef;padding:6px;border-radius:6px;margin:6px 0">${q.mat}</div>`:""}
+      <textarea id="wr_${q.id}" placeholder="在此输入你的作文..." style="width:100%;height:80px;margin-top:6px;padding:8px;font-size:13px;border:1px solid #ddd;border-radius:6px"></textarea>
+    </div>`;
+  });
+  document.getElementById("examPaper").innerHTML = html;
+  // 绑定选项点击
+  document.querySelectorAll(".exam-opt").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(`.exam-opt[data-q="${b.dataset.q}"]`).forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel"); b.style.background="#7b5cff"; b.style.color="#fff";
+    examAnswers[b.dataset.q] = b.dataset.k;
+  });
+}
+function submitExam(){
+  let score = 0, rightCount = 0, totalChoice = 0;
+  const sectionScore = {listening:1.5, reading:2, cloze:1, grammar:1.5};
+  let detail = [];
+  for(const secKey of ["listening","reading","cloze","grammar"]){
+    EXAM[secKey].forEach(q=>{
+      totalChoice++;
+      const user = examAnswers[q.id];
+      const ok = user===q.ans;
+      if(ok){ score += sectionScore[secKey]; rightCount++; }
+      detail.push({id:q.id, stem:q.stem, user, ans:q.ans, ok, kp:q.kp});
+    });
+  }
+  // 写作批改（简单关键词）
+  let writeScore = 0;
+  EXAM.writing.forEach(q=>{
+    const txt = (document.getElementById("wr_"+q.id).value||"").trim();
+    if(!txt) return;
+    // 按词数给基础分
+    const base = q.kp==="读后续写"? 25 : 15;
+    const words = txt.split(/\s+/).length;
+    const need = q.kp==="读后续写"? 120 : 60;
+    let s = Math.min(base, (words/need)*base*0.6);
+    // 命中连接词
+    const links = ["and","but","because","so","however","then","later","finally"];
+    const hit = links.filter(l=>txt.toLowerCase().includes(l)).length;
+    s += Math.min(base*0.4, hit*3);
+    writeScore += Math.round(s);
+  });
+  score += writeScore;
+  const msg = `📝 模拟卷成绩：${Math.round(score)}/150<br>选择题：${rightCount}/${totalChoice} 正确 ｜ 写作得分：${writeScore}`;
+  const bonus = Math.round(score/10);
+  state.coins += bonus; save(); document.getElementById("coinNum").textContent = state.coins;
+  alert(msg + `\n\n🎁 奖励 +${bonus}🪙`);
+  toast(`📝 模拟卷完成！得分 ${Math.round(score)}/150，+${bonus}🪙`);
+}
+function openGame(id){
+  // 必须有剩余次数才能进入
+  const plays = state.gamePlays[id]||0;
+  if(plays<=0){ toast("没有游玩次数了，请先在商店购买"); show("shop"); return; }
+  show("game");
+  if(id==="mg_huarong"){
+    document.getElementById("gameTitle").textContent="🧩 数字华容道（15拼图）";
+    // 优先读取上次未完成的棋盘
+    if(state.gameSave && state.gameSave.hr){ hrBoard = state.gameSave.hr.slice(); renderHuarong(); document.getElementById("gameInfo").textContent="已恢复上次未完成的棋盘"; }
+    else initHuarong();
+  }
+  else if(id==="mg_sudoku"){
+    document.getElementById("gameTitle").textContent="🔢 九宫格数独（简单）";
+    initSudoku();
+  }
+}
+function closeGame(){ show("shop"); }
+/* --- 数字华容道 3x3（1-8 + 空格）--- */
+let hrBoard=[];
+function initHuarong(){
+  // 生成可解的打乱（先弄成有序，再随机移动空格）
+  hrBoard=[1,2,3,4,5,6,7,8,0];
+  // 随机交换保证可解
+  for(let i=0;i<50;i++){
+    const zi = hrBoard.indexOf(0);
+    const neighbors = [];
+    if(zi%3>0) neighbors.push(zi-1);
+    if(zi%3<2) neighbors.push(zi+1);
+    if(zi>=3) neighbors.push(zi-3);
+    if(zi<6) neighbors.push(zi+3);
+    const j = neighbors[Math.floor(Math.random()*neighbors.length)];
+    [hrBoard[zi],hrBoard[j]]=[hrBoard[j],hrBoard[zi]];
+  }
+  // 保存新棋盘
+  if(!state.gameSave) state.gameSave = {};
+  state.gameSave.hr = hrBoard.slice(); save();
+  renderHuarong();
+}
+function renderHuarong(){
+  document.getElementById("gameArea").innerHTML =
+    `<p style="font-size:12px;color:#888;margin-bottom:8px">点击数字块，将其滑入空格，按 1→8 顺序排好即获胜</p>
+     <div style="display:grid;grid-template-columns:repeat(3,70px);gap:6px;justify-content:center">`+
+    hrBoard.map((n,i)=>`<button onclick="hrMove(${i})" style="width:70px;height:70px;font-size:24px;font-weight:bold;background:${n===0?'#eee':'#7b5cff'};color:${n===0?'#aaa':'#fff'}">${n===0?'':n}</button>`).join("")+
+    `</div>
+     <div class="center" style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+       <button class="primary" onclick="initHuarong()">🔀 重新打乱（本局内）</button>
+       <button onclick="hintHuarong()">💡 提示一步</button>
+     </div>
+     <p id="hrMsg" style="margin-top:8px;color:#2ecc71;font-weight:bold"></p>`;
+}
+function hintHuarong(){
+  // 用曼哈顿距离评估每一步合法移动，选最优一步提示
+  const target = [1,2,3,4,5,6,7,8,0];
+  function manhattan(board){
+    let d = 0;
+    for(let i=0;i<9;i++){
+      const n = board[i];
+      if(n===0) continue;
+      const tRow = Math.floor((n-1)/3), tCol = (n-1)%3;
+      const cRow = Math.floor(i/3), cCol = i%3;
+      d += Math.abs(tRow-cRow) + Math.abs(tCol-cCol);
+    }
+    return d;
+  }
+  const zi = hrBoard.indexOf(0);
+  const neighbors = [];
+  if(zi%3>0) neighbors.push(zi-1);
+  if(zi%3<2) neighbors.push(zi+1);
+  if(zi>=3) neighbors.push(zi-3);
+  if(zi<6) neighbors.push(zi+3);
+  const curD = manhattan(hrBoard);
+  let bestMove = null, bestD = curD;
+  for(const j of neighbors){
+    const next = hrBoard.slice();
+    [next[zi],next[j]] = [next[j],next[zi]];
+    const d = manhattan(next);
+    if(d < bestD){ bestD = d; bestMove = j; }
+  }
+  if(bestMove===null){
+    // 所有移动都不改善，但还没完成
+    if(curD===0){ document.getElementById("hrMsg").textContent="已经排好了！"; return; }
+    // 退而求其次：随便给一步合法移动
+    bestMove = neighbors[0];
+  }
+  const n = hrBoard[bestMove];
+  const fromRow = Math.floor(bestMove/3), fromCol = bestMove%3;
+  const toRow = Math.floor(zi/3), toCol = zi%3;
+  let dir = "";
+  if(fromRow<toRow) dir="往下";
+  else if(fromRow>toRow) dir="往上";
+  else if(fromCol<toCol) dir="往右";
+  else dir="往左";
+  document.getElementById("hrMsg").textContent = `💡 把数字 ${n} ${dir}滑入空格（第${fromRow+1}行第${fromCol+1}列 → 第${toRow+1}行第${toCol+1}列）`;
+}
+function hrMove(i){
+  const zi = hrBoard.indexOf(0);
+  const rowOk = Math.abs(Math.floor(i/3)-Math.floor(zi/3)) + Math.abs(i%3-zi%3) === 1;
+  if(!rowOk) return;
+  [hrBoard[zi],hrBoard[i]]=[hrBoard[i],hrBoard[zi]];
+  // 未完成时自动保存当前棋盘
+  if(!state.gameSave) state.gameSave = {};
+  state.gameSave.hr = hrBoard.slice();
+  save();
+  if(hrBoard.slice(0,8).every((n,idx)=>n===idx+1)){
+    // 通关：清存档 + 扣1次机会
+    state.gameSave.hr = null;
+    state.gamePlays["mg_huarong"] = (state.gamePlays["mg_huarong"]||0) - 1;
+    save(); renderHuarong();
+    document.getElementById("hrMsg").textContent=`🎉 完成！本局已结算，剩余机会 ${state.gamePlays["mg_huarong"]||0} 次`;
+    sfx.win();
+    return;
+  }
+  renderHuarong();
+}
+/* --- 九宫格数独（9x9标准版） --- */
+let suAnswer=[];
+function initSudoku(){
+  // 9x9 终盘（用一个合法解）
+  suAnswer = [
+    [5,3,4,6,7,8,9,1,2],
+    [6,7,2,1,9,5,3,4,8],
+    [1,9,8,3,4,2,5,6,7],
+    [8,5,9,7,6,1,4,2,3],
+    [4,2,6,8,5,3,7,9,1],
+    [7,1,3,9,2,4,8,5,6],
+    [9,6,1,5,3,7,2,8,4],
+    [2,8,7,4,1,9,6,3,5],
+    [3,4,5,2,8,6,1,7,9],
+  ];
+  // 挖掉 40 个格子作为已知
+  const hidden = new Set();
+  while(hidden.size<40){ hidden.add(Math.floor(Math.random()*81)); }
+  document.getElementById("gameArea").innerHTML =
+    `<p style="font-size:12px;color:#888;margin-bottom:8px">9x9标准数独：每行每列每3x3宫为1-9不重复。已知格灰底，空格白填。</p>
+     <div style="display:grid;grid-template-columns:repeat(9,34px);gap:2px;justify-content:center">`+
+    suAnswer.flatMap((r,ri)=>r.map((c,ci)=>{
+      const idx=ri*9+ci;
+      const isHidden = hidden.has(idx);
+      // 3x3宫边界加粗
+      const border = (ci%3===2)?"border-right:2px solid #7b5cff;":""+(ri%3===2)?"border-bottom:2px solid #7b5cff;":"";
+      return `<input type="number" min="1" max="9" data-idx="${idx}" ${isHidden?'':'readonly'} value="${isHidden?'':c}"
+        style="width:34px;height:34px;text-align:center;font-size:13px;font-weight:bold;border:1px solid #ccc;border-radius:4px;background:${isHidden?'#fff':'#f0f0ff'};color:#2b2350;${border}">`;
+    })).join("")+
+    `</div>
+     <div class="center" style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+       <button class="primary" onclick="checkSudoku()">✓ 检查答案</button>
+       <button onclick="hintSudoku()">💡 提示一格</button>
+     </div>
+     <p id="suMsg" style="margin-top:8px;color:#2ecc71;font-weight:bold"></p>`;
+}
+function hintSudoku(){
+  // 找第一个空着或填错的格，提示正确数字
+  const inputs = document.querySelectorAll("#gameArea input");
+  for(let idx=0; idx<81; idx++){
+    const input = inputs[idx];
+    if(input.readOnly) continue;
+    const ri=Math.floor(idx/9), ci=idx%9;
+    const correct = suAnswer[ri][ci];
+    if(parseInt(input.value)!==correct){
+      input.value = correct;
+      input.style.background = "#fff8dc";
+      document.getElementById("suMsg").textContent = `💡 第${ri+1}行第${ci+1}列应填 ${correct}`;
+      return;
+    }
+  }
+  document.getElementById("suMsg").textContent="所有空格已填，点检查看看对不对";
+}
+function checkSudoku(){
+  const inputs = document.querySelectorAll("#gameArea input");
+  let ok = true;
+  const grid=[];
+  for(let r=0;r<9;r++){
+    grid.push([]);
+    for(let c=0;c<9;c++){
+      const v = parseInt(inputs[r*9+c].value);
+      grid[r].push(v);
+      if(!v||v<1||v>9) ok=false;
+    }
+  }
+  // 检查行、列、3x3宫
+  for(let i=0;i<9;i++){
+    const row = grid[i].slice().sort((a,b)=>a-b);
+    if(row.join()!=="1,2,3,4,5,6,7,8,9") ok=false;
+    const col = grid.map(r=>r[i]).sort((a,b)=>a-b);
+    if(col.join()!=="1,2,3,4,5,6,7,8,9") ok=false;
+  }
+  for(let br=0;br<3;br++) for(let bc=0;bc<3;bc++){
+    const box=[];
+    for(let r=0;r<3;r++) for(let c=0;c<3;c++) box.push(grid[br*3+r][bc*3+c]);
+    if(box.sort((a,b)=>a-b).join()!=="1,2,3,4,5,6,7,8,9") ok=false;
+  }
+  const msg = document.getElementById("suMsg");
+  if(ok){
+    // 全对：本局完成，扣1次机会
+    state.gamePlays["mg_sudoku"] = (state.gamePlays["mg_sudoku"]||0) - 1;
+    save(); renderShop();
+    msg.textContent=`🎉 全对！本局已结算，剩余机会 ${state.gamePlays["mg_sudoku"]||0} 次`;
+    msg.style.color="var(--good)"; sfx.win();
+  }
+  else { msg.textContent="❌ 还有错误，再想想～"; msg.style.color="var(--bad)"; }
+}
+
+/* ================= 工具 ================= */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} }
+let toastTimer;
+function toast(t){ const el=document.createElement("div"); el.textContent=t;
+  el.style.cssText="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#2b2350;color:#fff;padding:10px 18px;border-radius:20px;z-index:99;font-size:13px";
+  document.body.appendChild(el); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.remove(),1800);
+}
+/* ================= 主题切换 ================= */
+function applyTheme(){
+  const t = THEMES.find(x=>x.id===state.theme) || THEMES[0];
+  document.body.style.background = t.bg;
+  document.body.style.backgroundAttachment = "fixed";
+}
+/* ================= 每日签到 ================= */
+function doCheckin(){
+  if(state.checkinDate===today()){ toast("今天已签到，明天再来～"); return; }
+  state.checkinDate = today();
+  const bonus = 20;
+  state.coins += bonus;
+  sfx.win();
+  save();
+  document.getElementById("coinNum").textContent = state.coins;
+  document.getElementById("checkinBtn").textContent = "✅ 已签到";
+  document.getElementById("checkinBtn").disabled = true;
+  renderShop();
+  toast(`📅 签到成功！+${bonus}🪙`);
+}
+function refreshCheckinBtn(){
+  const btn = document.getElementById("checkinBtn");
+  if(state.checkinDate===today()){ btn.textContent="✅ 已签到"; btn.disabled=true; }
+  else { btn.textContent="📅 签到"; btn.disabled=false; }
+}
+applyTheme(); refreshCheckinBtn();
+renderSetup();
+</script>
+</body>
+</html>
