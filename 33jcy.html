@@ -157,6 +157,10 @@
       </div>
     </div>
     <div id="combo" class="log"></div>
+    <div id="timerBar" style="background:#e0d4ff;border-radius:10px;height:18px;overflow:hidden;margin-bottom:8px">
+      <div id="timerFill" style="background:linear-gradient(90deg,#7b5cff,#b08cff);height:100%;width:100%;transition:width 1s linear"></div>
+    </div>
+    <div id="timerTxt" style="text-align:center;font-size:13px;color:#7b5cff;font-weight:bold;margin-bottom:6px"></div>
     <div id="qBox"></div>
     <div class="opts" id="optBox"></div>
     <div class="analysis" id="analysisBox"></div>
@@ -217,11 +221,15 @@
   <!-- 高考模拟卷 -->
   <div class="panel hidden" id="panel-exam">
     <h3>📝 高考英语模拟卷（原创模拟，对标2026全国I卷结构）</h3>
+    <div id="examTimer" style="background:#e0d4ff;border-radius:10px;height:18px;overflow:hidden;margin-bottom:6px">
+      <div id="examTimerFill" style="background:linear-gradient(90deg,#7b5cff,#b08cff);height:100%;width:100%;transition:width 1s linear"></div>
+    </div>
+    <div id="examTimerTxt" style="text-align:center;font-size:14px;color:#7b5cff;font-weight:bold;margin-bottom:8px"></div>
     <div id="examInfo" style="font-size:12px;color:#888;margin-bottom:10px"></div>
     <div id="examPaper"></div>
     <div class="center" style="margin-top:10px">
       <button class="primary" onclick="submitExam()">✍️ 交卷评分</button>
-      <button onclick="show('battleOrSetup')">退出</button>
+      <button onclick="stopExamTimer();show('battleOrSetup')">退出</button>
     </div>
   </div>
 </div>
@@ -420,8 +428,46 @@ function nextQuestion(){
       `<button class="opt" data-k="${k}" onclick="answer('${k}', this)">${k}. ${v}</button>`).join("");
   }
   window._curQ = q;
+  startTimer();
+}
+/* --- 答题倒计时（按年级限时）--- */
+let timerId = null, timerLeft = 0, timerTotal = 0;
+function startTimer(){
+  stopTimer();
+  // 按年级限时：高一20s / 高二15s / 高三10s
+  timerTotal = state.grade===12? 10 : state.grade===11? 15 : 20;
+  timerLeft = timerTotal;
+  renderTimer();
+  timerId = setInterval(()=>{
+    timerLeft--;
+    renderTimer();
+    if(timerLeft<=0){ stopTimer(); timeUp(); }
+  }, 1000);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+function renderTimer(){
+  const fill = document.getElementById("timerFill");
+  const txt = document.getElementById("timerTxt");
+  if(!fill || !txt) return;
+  const pct = Math.max(0, timerLeft/timerTotal*100);
+  fill.style.width = pct+"%";
+  fill.style.background = pct<30? "#ff6b6b" : "linear-gradient(90deg,#7b5cff,#b08cff)";
+  const diff = state.grade===12?"高级":state.grade===11?"中级":"初级";
+  txt.textContent = `⏱️ ${diff}题 · 剩余 ${timerLeft} 秒`;
+}
+function timeUp(){
+  // 超时按答错处理
+  const q = window._curQ;
+  document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+  sfx.wrong();
+  addWrongBook(q, "（超时未答）");
+  resolveRound(false);
+  const a = document.getElementById("analysisBox");
+  a.innerHTML = `⏱️ 超时！正确答案：${q.answer}<br>💡 ${q.analysis}（知识点：${q.knowledge_point}）`;
+  a.style.display="block";
 }
 function answer(k, btn){
+  stopTimer();
   const q = window._curQ;
   const right = k===q.answer;
   document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
@@ -441,6 +487,7 @@ function answer(k, btn){
 }
 /* 写作简单批改：从answer字段提取关键词，统计命中数 */
 function gradeWriting(){
+  stopTimer();
   const q = window._curQ;
   const txt = (document.getElementById("fbInput").value||"").toLowerCase();
   // 关键词池：从题目stem和answer骨架中提取常见英文连接词/要点词
@@ -815,9 +862,34 @@ function buyGame(id,price){
 }
 /* ================= 高考模拟卷 ================= */
 let examAnswers = {};
+let examTimerId = null, examTimerLeft = 0, examTimerTotal = 0;
+function startExamTimer(){
+  stopExamTimer();
+  // 高考正式时间120分钟=7200秒，游戏内加速体验：用20分钟=1200秒
+  examTimerTotal = 20*60;
+  examTimerLeft = examTimerTotal;
+  renderExamTimer();
+  examTimerId = setInterval(()=>{
+    examTimerLeft--;
+    renderExamTimer();
+    if(examTimerLeft<=0){ stopExamTimer(); submitExam(); }
+  }, 1000);
+}
+function stopExamTimer(){ if(examTimerId){ clearInterval(examTimerId); examTimerId=null; } }
+function renderExamTimer(){
+  const fill = document.getElementById("examTimerFill");
+  const txt = document.getElementById("examTimerTxt");
+  if(!fill||!txt) return;
+  const m = Math.floor(examTimerLeft/60), s = examTimerLeft%60;
+  const pct = Math.max(0, examTimerLeft/examTimerTotal*100);
+  fill.style.width = pct+"%";
+  fill.style.background = pct<20? "#ff6b6b" : "linear-gradient(90deg,#7b5cff,#b08cff)";
+  txt.textContent = `⏱️ 考试剩余时间：${m}分${s.toString().padStart(2,'0')}秒`;
+}
 function startExam(){
   show("exam");
   examAnswers = {};
+  startExamTimer();
   document.getElementById("examInfo").textContent =
     `结构：听力20题(1.5分) + 阅读15题(2分) + 完形15题(1分) + 语法填空10题(1.5分) + 写作2题(15+25分)。满分150。`;
   let html = "";
@@ -862,6 +934,7 @@ function startExam(){
   });
 }
 function submitExam(){
+  stopExamTimer();
   let score = 0, rightCount = 0, totalChoice = 0;
   const sectionScore = {listening:1.5, reading:2, cloze:1, grammar:1.5};
   let detail = [];
@@ -903,24 +976,48 @@ function openGame(id){
   if(plays<=0){ toast("没有游玩次数了，请先在商店购买"); show("shop"); return; }
   show("game");
   if(id==="mg_huarong"){
-    document.getElementById("gameTitle").textContent="🧩 数字华容道（15拼图）";
-    // 优先读取上次未完成的棋盘
-    if(state.gameSave && state.gameSave.hr){ hrBoard = state.gameSave.hr.slice(); renderHuarong(); document.getElementById("gameInfo").textContent="已恢复上次未完成的棋盘"; }
-    else initHuarong();
+    // 有未完成棋盘则直接恢复
+    if(state.gameSave && state.gameSave.hr){
+      document.getElementById("gameTitle").textContent="🧩 数字华容道（已恢复未完成局）";
+      hrBoard = state.gameSave.hr.slice(); renderHuarong(); return;
+    }
+    document.getElementById("gameTitle").textContent="🧩 数字华容道";
+    document.getElementById("gameArea").innerHTML =
+      `<p style="color:#888;margin-bottom:10px">选择难度开始一局：</p>
+       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+         <button class="primary" onclick="startHuarong('easy')" style="padding:10px 18px">🌱 初级（打乱20步）</button>
+         <button class="primary" onclick="startHuarong('medium')" style="padding:10px 18px">🌿 中级（打乱50步）</button>
+         <button class="primary" onclick="startHuarong('hard')" style="padding:10px 18px">🌳 高级（打乱100步）</button>
+       </div>
+       <p id="gameInfo" style="margin-top:10px;color:#888"></p>`;
   }
   else if(id==="mg_sudoku"){
-    document.getElementById("gameTitle").textContent="🔢 九宫格数独（简单）";
-    initSudoku();
+    document.getElementById("gameTitle").textContent="🔢 九宫格数独";
+    document.getElementById("gameArea").innerHTML =
+      `<p style="color:#888;margin-bottom:10px">选择难度开始一局：</p>
+       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+         <button class="primary" onclick="startSudoku('easy')" style="padding:10px 18px">🌱 初级（挖30格）</button>
+         <button class="primary" onclick="startSudoku('medium')" style="padding:10px 18px">🌿 中级（挖45格）</button>
+         <button class="primary" onclick="startSudoku('hard')" style="padding:10px 18px">🌳 高级（挖55格）</button>
+       </div>
+       <p id="gameInfo" style="margin-top:10px;color:#888"></p>`;
   }
 }
 function closeGame(){ show("shop"); }
 /* --- 数字华容道 3x3（1-8 + 空格）--- */
 let hrBoard=[];
+let hrDifficulty = "medium";  // 记录当前难度
+function startHuarong(diff){
+  hrDifficulty = diff;
+  initHuarong();
+}
 function initHuarong(){
+  // 根据难度确定打乱步数
+  const steps = hrDifficulty==="easy" ? 20 : hrDifficulty==="hard" ? 100 : 50;
   // 生成可解的打乱（先弄成有序，再随机移动空格）
   hrBoard=[1,2,3,4,5,6,7,8,0];
   // 随机交换保证可解
-  for(let i=0;i<50;i++){
+  for(let i=0;i<steps;i++){
     const zi = hrBoard.indexOf(0);
     const neighbors = [];
     if(zi%3>0) neighbors.push(zi-1);
@@ -936,14 +1033,16 @@ function initHuarong(){
   renderHuarong();
 }
 function renderHuarong(){
+  const diffLabel = hrDifficulty==="easy"?"🌱初级":hrDifficulty==="hard"?"🌳高级":"🌿中级";
   document.getElementById("gameArea").innerHTML =
-    `<p style="font-size:12px;color:#888;margin-bottom:8px">点击数字块，将其滑入空格，按 1→8 顺序排好即获胜</p>
+    `<p style="font-size:12px;color:#888;margin-bottom:8px">难度：${diffLabel}　点击数字块滑入空格，按1→8顺序排好即获胜</p>
      <div style="display:grid;grid-template-columns:repeat(3,70px);gap:6px;justify-content:center">`+
     hrBoard.map((n,i)=>`<button onclick="hrMove(${i})" style="width:70px;height:70px;font-size:24px;font-weight:bold;background:${n===0?'#eee':'#7b5cff'};color:${n===0?'#aaa':'#fff'}">${n===0?'':n}</button>`).join("")+
     `</div>
      <div class="center" style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
-       <button class="primary" onclick="initHuarong()">🔀 重新打乱（本局内）</button>
+       <button class="primary" onclick="initHuarong()">🔀 重新打乱（同难度）</button>
        <button onclick="hintHuarong()">💡 提示一步</button>
+       <button onclick="openGame('mg_huarong')">🔄 换难度</button>
      </div>
      <p id="hrMsg" style="margin-top:8px;color:#2ecc71;font-weight:bold"></p>`;
 }
@@ -1013,6 +1112,11 @@ function hrMove(i){
 }
 /* --- 九宫格数独（9x9标准版） --- */
 let suAnswer=[];
+let suDifficulty = "medium";  // 记录当前难度
+function startSudoku(diff){
+  suDifficulty = diff;
+  initSudoku();
+}
 function initSudoku(){
   // 9x9 终盘（用一个合法解）
   suAnswer = [
@@ -1026,11 +1130,14 @@ function initSudoku(){
     [2,8,7,4,1,9,6,3,5],
     [3,4,5,2,8,6,1,7,9],
   ];
-  // 挖掉 40 个格子作为已知
+  // 根据难度确定挖掉格子数
+  const hiddenCount = suDifficulty==="easy" ? 30 : suDifficulty==="hard" ? 55 : 45;
+  const diffLabel = suDifficulty==="easy"?"🌱初级":suDifficulty==="hard"?"🌳高级":"🌿中级";
+  // 挖掉格子作为已知
   const hidden = new Set();
-  while(hidden.size<40){ hidden.add(Math.floor(Math.random()*81)); }
+  while(hidden.size<hiddenCount){ hidden.add(Math.floor(Math.random()*81)); }
   document.getElementById("gameArea").innerHTML =
-    `<p style="font-size:12px;color:#888;margin-bottom:8px">9x9标准数独：每行每列每3x3宫为1-9不重复。已知格灰底，空格白填。</p>
+    `<p style="font-size:12px;color:#888;margin-bottom:8px">难度：${diffLabel}　9x9标准数独：每行每列每3x3宫为1-9不重复。已知格灰底，空格白填。</p>
      <div style="display:grid;grid-template-columns:repeat(9,34px);gap:2px;justify-content:center">`+
     suAnswer.flatMap((r,ri)=>r.map((c,ci)=>{
       const idx=ri*9+ci;
@@ -1044,6 +1151,8 @@ function initSudoku(){
      <div class="center" style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
        <button class="primary" onclick="checkSudoku()">✓ 检查答案</button>
        <button onclick="hintSudoku()">💡 提示一格</button>
+       <button onclick="initSudoku()">🔀 重新出题（同难度）</button>
+       <button onclick="openGame('mg_sudoku')">🔄 换难度</button>
      </div>
      <p id="suMsg" style="margin-top:8px;color:#2ecc71;font-weight:bold"></p>`;
 }
